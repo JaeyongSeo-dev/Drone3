@@ -2,10 +2,101 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>🖱️ Click Pals 🖱️</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>🥐 Bakery Match Master 🥐</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="src/mobile.css">
 </head>
 <body>
-  <script src="node_modules/phaser/dist/phaser.js"></script>
+  <div id="app">
+    <header class="header">
+      <div class="header-left">
+        <h1>🥐 Bakery Match Master</h1>
+        <p>3개의 같은 재료를 모아보세요!</p>
+      </div>
+      <div class="header-buttons">
+        <button id="stage-btn" class="stage-btn">🎮</button>
+        <button id="settings-btn" class="settings-btn">⚙️</button>
+      </div>
+    </header>
+    
+    <div class="game-status">
+      <div class="progress-container">
+        <div class="progress-label">
+          <span>Stage <span id="current-stage">1</span> - Bakery Progress</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+          <span id="progress-text" class="progress-text">0 / 20</span>
+        </div>
+        <div id="combo-popup" class="combo-popup hidden"></div>
+      </div>
+      <div id="timer" class="timer">02:00</div>
+    </div>
+    
+    <div id="game-board" class="game-board"></div>
+    
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div class="modal">
+        <div id="modal-content"></div>
+      </div>
+    </div>
+    
+    <div id="settings-modal" class="modal-overlay hidden">
+      <div class="modal settings-modal">
+        <h2>게임 설정</h2>
+        <div class="settings-content">
+          <div class="setting-item">
+            <label>시간 제한 (초)</label>
+            <input type="range" id="time-limit" min="60" max="300" step="10" value="120">
+            <span id="time-limit-value">120</span>
+          </div>
+          <div class="setting-item">
+            <label>목표 매치 수</label>
+            <input type="range" id="total-matches" min="10" max="50" step="5" value="20">
+            <span id="total-matches-value">20</span>
+          </div>
+          <div class="setting-item">
+            <label>베이커리 종류</label>
+            <input type="range" id="bbq-variety" min="3" max="8" step="1" value="5">
+            <span id="bbq-variety-value">5</span>
+          </div>
+          <div class="setting-item">
+            <label>트레이 개수</label>
+            <input type="range" id="grill-count" min="6" max="12" step="1" value="9">
+            <span id="grill-count-value">9</span>
+          </div>
+          <div class="setting-item">
+            <label>콤보 시간 (초)</label>
+            <input type="range" id="combo-window" min="2" max="10" step="1" value="5">
+            <span id="combo-window-value">5</span>
+          </div>
+        </div>
+        <div class="modal-buttons">
+          <button id="save-settings" class="btn btn-primary">저장 및 시작</button>
+          <button id="cancel-settings" class="btn btn-secondary">취소</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스테이지 선택 모달 -->
+    <div id="stage-modal" class="modal-overlay hidden">
+      <div class="modal stage-modal">
+        <h2>🎮 Stage Select</h2>
+        <div class="stage-grid" id="stage-grid">
+          <!-- 스테이지 버튼들이 여기에 동적으로 생성됩니다 -->
+        </div>
+        <div class="modal-buttons">
+          <button id="close-stage-modal" class="btn btn-secondary">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script src="src/stageData.js"></script>
+  <script src="src/game.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

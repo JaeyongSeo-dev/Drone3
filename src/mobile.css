@@ -1,0 +1,136 @@
+/* 모바일 최적화를 위한 추가 스타일 */
+@media (max-width: 480px) {
+  #app {
+    padding: 5px;
+  }
+  
+  .header-left h1 {
+    font-size: 18px;
+  }
+  
+  .header-left p {
+    font-size: 10px;
+  }
+  
+  .settings-btn {
+    width: 35px;
+    height: 35px;
+    font-size: 18px;
+  }
+  
+  .game-board {
+    gap: 5px;
+  }
+  
+  .tray {
+    padding: 6px;
+  }
+  
+  .bakery-item {
+    font-size: 28px;
+  }
+  
+  .item-image {
+    max-width: 45px;
+    max-height: 45px;
+  }
+  
+  .timer {
+    font-size: 16px;
+    padding: 6px 10px;
+    min-width: 70px;
+  }
+  
+  .progress-bar {
+    height: 25px;
+  }
+  
+  .progress-text {
+    font-size: 11px;
+  }
+}
+
+/* 작은 화면을 위한 추가 최적화 */
+@media (max-width: 360px) {
+  .bakery-item {
+    font-size: 24px;
+  }
+  
+  .header-left h1 {
+    font-size: 16px;
+  }
+  
+  .game-board {
+    gap: 4px;
+  }
+  
+  .tray {
+    padding: 5px;
+  }
+  
+  .preview-item {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+  }
+}
+
+/* 터치 디바이스 최적화 */
+@media (hover: none) and (pointer: coarse) {
+  .bakery-item {
+    cursor: pointer;
+  }
+  
+  .bakery-item:active {
+    transform: scale(0.95);
+  }
+  
+  .slot {
+    cursor: pointer;
+  }
+  
+  .btn:active {
+    transform: scale(0.98);
+  }
+  
+  .settings-btn:active {
+    transform: scale(0.95);
+  }
+}
+
+/* 가로 모드 최적화 */
+@media (orientation: landscape) and (max-height: 500px) {
+  #app {
+    padding: 5px;
+  }
+  
+  .header {
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+  }
+  
+  .game-status {
+    margin-bottom: 10px;
+  }
+  
+  .game-board {
+    gap: 5px;
+  }
+  
+  .tray-main {
+    min-height: 45px;
+  }
+  
+  .bakery-item {
+    font-size: 24px;
+  }
+  
+  .timer {
+    font-size: 14px;
+    padding: 5px 8px;
+  }
+  
+  .progress-bar {
+    height: 22px;
+  }
+}
