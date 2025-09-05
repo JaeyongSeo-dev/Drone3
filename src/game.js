@@ -256,7 +256,9 @@ class BakeryMatchMaster {
   }
   
   initializeDeck() {
-    const items = this.BAKERY_ITEMS.slice(0, this.settings.bakeryVariety);
+    // 방어 코드: 아이템 종류가 목표 매치 수보다 많으면 목표 매치 수만큼만 사용
+    const maxItemVariety = Math.min(this.settings.bakeryVariety, this.settings.totalMatches);
+    const items = this.BAKERY_ITEMS.slice(0, maxItemVariety);
     this.gameState.deck = [];
     
     // 필요한 아이템 수 계산
@@ -326,12 +328,26 @@ class BakeryMatchMaster {
       });
     }
     
-    // 각 트레이에 1~3개의 아이템을 랜덤하게 배치
+    // 1단계: 모든 트레이에 최소 1개의 슬롯 아이템 보장
     this.gameState.trays.forEach(tray => {
-      const itemCount = Math.floor(Math.random() * 3) + 1; // 1~3개
-      const positions = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, itemCount);
+      if (this.gameState.deck.length > 0) {
+        const firstPos = Math.floor(Math.random() * 3); // 0, 1, 2 중 랜덤
+        tray.slots[firstPos] = {
+          item: this.gameState.deck.shift(),
+          id: `${tray.id}-${firstPos}`
+        };
+      }
+    });
+    
+    // 2단계: 남은 아이템들을 추가 배치
+    this.gameState.trays.forEach(tray => {
+      // 추가로 0~2개 더 배치할 수 있는지 확인
+      const availablePositions = [0, 1, 2].filter(pos => !tray.slots[pos]);
+      const maxAdditional = Math.min(availablePositions.length, 2); // 최대 2개 추가
+      const additionalCount = Math.floor(Math.random() * (maxAdditional + 1)); // 0~maxAdditional개
+      const selectedPositions = availablePositions.sort(() => Math.random() - 0.5).slice(0, additionalCount);
       
-      positions.forEach(pos => {
+      selectedPositions.forEach(pos => {
         if (this.gameState.deck.length > 0) {
           tray.slots[pos] = {
             item: this.gameState.deck.shift(),
@@ -339,9 +355,14 @@ class BakeryMatchMaster {
           };
         }
       });
+    });
+    
+    // 3단계: Preview 아이템 배치
+    this.gameState.trays.forEach(tray => {
+      // Preview에 1~3개 추가 (덱에 아이템이 있을 때만)
+      const maxPreview = Math.min(3, this.gameState.deck.length);
+      const previewCount = maxPreview > 0 ? Math.floor(Math.random() * maxPreview) + 1 : 0;
       
-      // Preview에도 1~3개 추가
-      const previewCount = Math.floor(Math.random() * 3) + 1;
       for (let i = 0; i < previewCount && this.gameState.deck.length > 0; i++) {
         tray.preview.push(this.gameState.deck.shift());
       }
@@ -359,21 +380,34 @@ class BakeryMatchMaster {
       if (filledSlots.length === 3 && 
           filledSlots[0].item === filledSlots[1].item && 
           filledSlots[1].item === filledSlots[2].item) {
-        // 마지막 슬롯을 다른 아이템으로 교체
-        const nonNullIndices = tray.slots.map((s, i) => s !== null ? i : -1).filter(i => i !== -1);
-        const lastIndex = nonNullIndices[nonNullIndices.length - 1];
         
-        // 다른 그릴에서 다른 아이템 찾기
-        for (let otherTray of this.gameState.trays) {
-          if (otherTray === tray) continue;
+        // 아이템 종류가 1개뿐이면 슬롯 수를 줄여서 자동 매치 방지
+        if (maxItemVariety === 1) {
+          // 마지막 슬롯을 비우기
+          const nonNullIndices = tray.slots.map((s, i) => s !== null ? i : -1).filter(i => i !== -1);
+          const lastIndex = nonNullIndices[nonNullIndices.length - 1];
+          const removedItem = tray.slots[lastIndex].item;
+          tray.slots[lastIndex] = null;
           
-          for (let i = 0; i < 3; i++) {
-            if (otherTray.slots[i] && otherTray.slots[i].item !== filledSlots[0].item) {
-              // 아이템 교체
-              const temp = tray.slots[lastIndex].item;
-              tray.slots[lastIndex].item = otherTray.slots[i].item;
-              otherTray.slots[i].item = temp;
-              break;
+          // 제거된 아이템을 덱에 다시 넣기
+          this.gameState.deck.push(removedItem);
+        } else {
+          // 마지막 슬롯을 다른 아이템으로 교체
+          const nonNullIndices = tray.slots.map((s, i) => s !== null ? i : -1).filter(i => i !== -1);
+          const lastIndex = nonNullIndices[nonNullIndices.length - 1];
+          
+          // 다른 그릴에서 다른 아이템 찾기
+          for (let otherTray of this.gameState.trays) {
+            if (otherTray === tray) continue;
+            
+            for (let i = 0; i < 3; i++) {
+              if (otherTray.slots[i] && otherTray.slots[i].item !== filledSlots[0].item) {
+                // 아이템 교체
+                const temp = tray.slots[lastIndex].item;
+                tray.slots[lastIndex].item = otherTray.slots[i].item;
+                otherTray.slots[i].item = temp;
+                return; // 교체 완료하면 바로 종료
+              }
             }
           }
         }
@@ -855,7 +889,9 @@ class BakeryMatchMaster {
       return count + tray.slots.filter(slot => !slot).length;
     }, 0);
     
-    if (emptySlots <= 2) {
+    // 빈 슬롯이 적을 때 교착상태 확인
+    if (emptySlots <= 3) {
+      // 현재 보드의 모든 아이템 개수 확인
       const itemCounts = {};
       this.gameState.trays.forEach(tray => {
         tray.slots.forEach(slot => {
@@ -863,14 +899,44 @@ class BakeryMatchMaster {
             itemCounts[slot.item] = (itemCounts[slot.item] || 0) + 1;
           }
         });
+        // Preview 아이템도 포함
+        tray.preview.forEach(item => {
+          itemCounts[item] = (itemCounts[item] || 0) + 1;
+        });
       });
       
+      // 덱의 아이템도 포함
+      this.gameState.deck.forEach(item => {
+        itemCounts[item] = (itemCounts[item] || 0) + 1;
+      });
+      
+      // 3개 이상 매치 가능한 아이템이 있는지 확인
       const canMatch = Object.values(itemCounts).some(count => count >= 3);
       
-      if (!canMatch) {
+      // 추가 검증: 실제로 매치를 만들 수 있는지 확인
+      if (!canMatch || !this.canMakeAnyMove()) {
         this.endGame(false, 'deadlock');
       }
     }
+  }
+
+  canMakeAnyMove() {
+    // 빈 슬롯이 있으면 항상 이동 가능
+    const emptySlots = this.gameState.trays.reduce((count, tray) => {
+      return count + tray.slots.filter(slot => !slot).length;
+    }, 0);
+    
+    if (emptySlots > 0) return true;
+    
+    // 빈 슬롯이 없으면 매치 가능한 트레이가 있는지 확인
+    return this.gameState.trays.some(tray => {
+      const filledSlots = tray.slots.filter(s => s !== null);
+      if (filledSlots.length === 3) {
+        // 3개가 모두 같은 아이템인지 확인
+        return filledSlots[0].item === filledSlots[1].item && filledSlots[1].item === filledSlots[2].item;
+      }
+      return false;
+    });
   }
   
   startGame() {
@@ -923,15 +989,8 @@ class BakeryMatchMaster {
   }
   
   nextStageOrRestart() {
-    const currentStage = stageManager.getCurrentStage();
-    const maxStage = stageManager.getMaxStage();
-    
-    // 마지막 스테이지가 아니면 다음 스테이지로 이동
-    if (currentStage < maxStage) {
-      this.loadCurrentStage();
-    }
-    // 마지막 스테이지면 현재 스테이지 재시작
-    
+    // onStageComplete에서 이미 스테이지가 증가했으므로 현재 스테이지 설정 로드
+    this.loadCurrentStage();
     this.resetGame();
     document.getElementById('modal-overlay').classList.add('hidden');
   }
@@ -940,6 +999,10 @@ class BakeryMatchMaster {
     this.stopTimer();
     this.gameState.isPlaying = false;
     
+    // 스테이지 진행도 업데이트 전에 현재 스테이지 번호 저장
+    const completedStage = stageManager.getCurrentStage();
+    const maxStage = stageManager.getMaxStage();
+    
     // 스테이지 진행도 업데이트
     stageManager.onStageComplete(won);
     
@@ -947,14 +1010,12 @@ class BakeryMatchMaster {
     const content = document.getElementById('modal-content');
     
     let html = '';
-    const currentStage = stageManager.getCurrentStage();
-    const maxStage = stageManager.getMaxStage();
     
     if (won) {
-      const isLastStage = currentStage >= maxStage;
+      const isLastStage = completedStage >= maxStage;
       html = `
         <div class="modal-icon">🏆</div>
-        <h2>Stage ${currentStage} 클리어!</h2>
+        <h2>Stage ${completedStage} 클리어!</h2>
         <div class="modal-message">${isLastStage ? '모든 스테이지를 완료했습니다!' : '다음 스테이지가 해금되었습니다!'}</div>
         <div class="modal-score">최종 점수: ${this.gameState.matchesMade} 매치</div>
         <div class="modal-score">최고 콤보: x${this.gameState.combo}</div>
@@ -977,7 +1038,7 @@ class BakeryMatchMaster {
     
     html += `
       <div class="modal-buttons">
-        <button class="btn btn-primary" onclick="game.nextStageOrRestart();">${won && currentStage < maxStage ? '다음 스테이지' : '다시 시작'}</button>
+        <button class="btn btn-primary" onclick="game.nextStageOrRestart();">${won && completedStage < maxStage ? '다음 스테이지' : '다시 시작'}</button>
       </div>
     `;
     
